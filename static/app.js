@@ -24,6 +24,7 @@ import tasksModule from './js/tasks.js';
 import calendarModule from './js/calendar.js';
 import notesModule from './js/notes.js';
 import adminModule from './js/admin.js';
+import * as adminLogsModule from './js/adminLogs.js';
 import settingsModule from './js/settings.js';
 // Eagerly bind unified minimize/restore behavior across all tool modals.
 import './js/modalManager.js';
@@ -790,6 +791,12 @@ function initializeEventListeners() {
     });
   }
 
+  // ── Admin App Logs ──
+  const toolAppLogsBtn = el('tool-app-logs-btn');
+  if (toolAppLogsBtn) {
+    toolAppLogsBtn.addEventListener('click', () => adminLogsModule.toggle());
+  }
+
   // ── Cookbook modal toggle ──
   const toolCookbookBtn = el('tool-cookbook-btn');
   if (toolCookbookBtn) {
@@ -1090,6 +1097,8 @@ function initializeEventListeners() {
     .then(d => {
       window._isAdmin = !!d.is_admin;
       if (d.is_admin && userBarAdmin) userBarAdmin.style.display = '';
+      const adminSection = el('admin-section');
+      if (adminSection) adminSection.style.display = d.is_admin ? '' : 'none';
       const userBarName = el('user-bar-name');
       const userBarAvatar = el('user-bar-avatar');
       if (userBarName && d.username) {
