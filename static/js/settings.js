@@ -1060,16 +1060,17 @@ var _searchProviderHints = {
   google_pse: 'Requires a Google API key and a Programmable Search Engine ID (CX). Create one at programmablesearchengine.google.com',
   tavily: 'AI-optimized search. 1,000 free credits/month at tavily.com',
   serper: 'Google results via API. 2,500 free queries at serper.dev',
+  serpapi: 'Search engine results via SerpApi. Requires only a SerpApi API key.',
   disabled: 'Web search and deep research tools will be unavailable.',
 };
-var _searchNeedsKey = { brave: 1, google_pse: 1, tavily: 1, serper: 1 };
+var _searchNeedsKey = { brave: 1, google_pse: 1, tavily: 1, serper: 1, serpapi: 1 };
 var _searchLabels = {
   searxng: 'SearXNG', duckduckgo: 'DuckDuckGo', brave: 'Brave Search',
-  google_pse: 'Google PSE', tavily: 'Tavily', serper: 'Serper', disabled: 'Disabled',
+  google_pse: 'Google PSE', tavily: 'Tavily', serper: 'Serper', serpapi: 'SerpApi', disabled: 'Disabled',
 };
 var _searchKeyFields = {
   brave: 'brave_api_key', google_pse: 'google_pse_key',
-  tavily: 'tavily_api_key', serper: 'serper_api_key',
+  tavily: 'tavily_api_key', serper: 'serper_api_key', serpapi: 'serpapi_api_key',
 };
 
 async function initSearchSettings() {
@@ -1082,6 +1083,8 @@ async function initSearchSettings() {
   var keyRow = el('set-searchKeyRow');
   var cxInput = el('set-searchCx');
   var cxRow = el('set-searchCxRow');
+  var serpapiEngineSel = el('set-serpapiEngine');
+  var serpapiEngineRow = el('set-serpapiEngineRow');
   var hint = el('set-searchHint');
   var msg = el('set-searchMsg');
   var _settings = {};
@@ -1098,11 +1101,13 @@ async function initSearchSettings() {
     urlRow.style.display = prov === 'searxng' ? 'flex' : 'none';
     keyRow.style.display = _searchNeedsKey[prov] ? 'flex' : 'none';
     cxRow.style.display = prov === 'google_pse' ? 'flex' : 'none';
+    serpapiEngineRow.style.display = prov === 'serpapi' ? 'flex' : 'none';
     hint.textContent = _searchProviderHints[prov] || '';
     if (prov === 'brave') keyInput.placeholder = 'Brave API key';
     else if (prov === 'google_pse') keyInput.placeholder = 'Google API key';
     else if (prov === 'tavily') keyInput.placeholder = 'Tavily API key';
     else if (prov === 'serper') keyInput.placeholder = 'Serper API key';
+    else if (prov === 'serpapi') keyInput.placeholder = 'SerpApi API key';
     else keyInput.placeholder = 'API key';
     loadKeyForProvider(prov);
   }
@@ -1127,6 +1132,7 @@ async function initSearchSettings() {
     updateCountDisplay();
     if (_settings.search_url) urlInput.value = _settings.search_url;
     if (_settings.google_pse_cx) cxInput.value = _settings.google_pse_cx;
+    serpapiEngineSel.value = _settings.serpapi_engine || 'google_light';
   } catch (e) { console.warn('Failed to load search settings', e); }
 
   countSel.addEventListener('change', function() {
@@ -1152,6 +1158,7 @@ async function initSearchSettings() {
       var hasKey = kf ? ((s[kf] || '').trim() || (s.search_api_key || '').trim()) : false;
       if (_searchNeedsKey[active]) {
         extra = hasKey ? ' (key set)' : ' (no key)';
+        if (active === 'serpapi') extra += ' · ' + (serpapiEngineSel.value || s.serpapi_engine || 'google_light');
       } else if (active === 'searxng' && (s.search_url || '').trim()) {
         extra = ' (' + s.search_url + ')';
       }
@@ -1181,7 +1188,13 @@ async function initSearchSettings() {
         search_result_count: resultCount,
         search_url: urlInput.value.trim(),
         google_pse_cx: cxInput.value.trim(),
+        serpapi_engine: serpapiEngineSel.value || 'google_light',
       };
+      _settings.search_provider = payload.search_provider;
+      _settings.search_result_count = payload.search_result_count;
+      _settings.search_url = payload.search_url;
+      _settings.google_pse_cx = payload.google_pse_cx;
+      _settings.serpapi_engine = payload.serpapi_engine;
       var kf = keyFieldFor(prov);
       if (kf) {
         payload[kf] = keyInput.value.trim();
@@ -1192,7 +1205,14 @@ async function initSearchSettings() {
         body: JSON.stringify(payload)
       });
       msg.textContent = 'Saved'; msg.style.color = 'var(--fg)';
-      setTimeout(refreshStatus, 2000);
+      if (prov === 'serpapi') {
+        var label = _searchLabels[prov] || prov;
+        var count = payload.search_result_count || 5;
+        var kf2 = keyFieldFor(prov);
+        var hasKey2 = kf2 ? ((payload[kf2] || _settings[kf2] || _settings.search_api_key || '').trim()) : false;
+        msg.textContent = 'Active: ' + label + (hasKey2 ? ' (key set)' : ' (no key)') + ' · ' + payload.serpapi_engine + ' \u00b7 ' + count + ' results';
+      }
+      setTimeout(refreshStatus, 500);
       if (searchModule && searchModule.refresh) searchModule.refresh();
     } catch (e) { msg.textContent = 'Failed to save'; msg.style.color = 'var(--red)'; }
   }
@@ -1202,6 +1222,7 @@ async function initSearchSettings() {
   urlInput.addEventListener('change', saveSearch);
   keyInput.addEventListener('change', saveSearch);
   cxInput.addEventListener('change', saveSearch);
+  serpapiEngineSel.addEventListener('change', saveSearch);
 
   // ── Provider picker with logos (mirrors the hidden <select>) ──
   var picker = el('search-provider-picker');
@@ -1392,6 +1413,7 @@ var _SEARCH_PROVIDER_LOGOS = {
   google_pse:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1H12v3.2h5.35c-.5 2.4-2.55 4-5.35 4-3.25 0-5.9-2.65-5.9-5.9s2.65-5.9 5.9-5.9c1.55 0 2.95.55 4.05 1.55l2.4-2.4C16.85 4.05 14.55 3 12 3 7 3 3 7 3 12s4 9 9 9c5.2 0 8.65-3.65 8.65-8.8 0-.4-.05-.7-.3-1.1z"/></svg>',
   tavily:    '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 8.5l4 2.5v6l6 3.5 6-3.5v-6l4-2.5L12 2zm-4 9.5L12 14l4-2.5V16l-4 2.5L8 16v-4.5z"/></svg>',
   serper:    '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 4a7 7 0 1 0 4.2 12.6l4.5 4.5 1.4-1.4-4.5-4.5A7 7 0 0 0 11 4zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm-1 2v2H8v2h2v2h2v-2h2V10h-2V8h-2z"/></svg>',
+  serpapi:   '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 4 7v6c0 4.1 3 7.6 8 9 5-1.4 8-4.9 8-9V7l-8-4zm0 3.2 5 2.5V13c0 2.5-1.6 4.8-5 6-3.4-1.2-5-3.5-5-6V8.7l5-2.5zm-3 4.3h6v2H9v-2zm0 3.5h4v2H9v-2z"/></svg>',
   disabled:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
 };
 
