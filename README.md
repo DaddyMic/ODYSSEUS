@@ -54,6 +54,22 @@ Use that for the first login, then change it in **Settings**.
 Contributing? See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing, and
 pull request guidelines.
 
+### System requirements
+
+Odysseus itself is lightweight; local model serving is the expensive part.
+
+| Setup | Minimum | Recommended |
+| --- | --- | --- |
+| UI + cloud/API models | 2 CPU cores, 4 GB RAM | 4 CPU cores, 8 GB RAM |
+| Docker self-host with bundled ChromaDB/SearXNG | 2 CPU cores, 6 GB RAM | 4 CPU cores, 8-16 GB RAM |
+| Local Cookbook model serving | 16 GB system RAM | 32 GB+ RAM and a supported GPU |
+
+CPU-only installs can run the app and connect to remote/API models. For local
+LLM serving, size the machine around the model: small GGUF models can run on
+CPU, while vLLM/SGLang and larger models need NVIDIA/AMD GPU support and enough
+VRAM for the chosen quantization. On a small VPS, treat Odysseus as the web UI
+and connect it to a model runner on another machine.
+
 ### Docker (recommended)
 ```bash
 git clone https://github.com/pewdiepie-archdaemon/odysseus.git
