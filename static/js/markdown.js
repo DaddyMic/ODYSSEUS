@@ -6,7 +6,7 @@
 
 import uiModule from './ui.js';
 
-import { EMOJI_GROUPS } from './emojipicker.js';
+import { EMOJI_GROUPS } from './emojiPicker.js';
 
 const VS15 = '\uFE0E';
 const _AI_SHORTCODE_MAP = {};
