@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 
@@ -9,6 +10,7 @@ from routes.cookbook_helpers import (
     _cached_model_scan_script,
     _append_serve_exit_code_lines,
     _append_serve_preflight_exit_lines,
+    _git_bash_path,
     _local_tooling_path_export,
     _pip_install_fallback_chain,
     _ollama_bind_from_cmd,
@@ -98,6 +100,22 @@ def test_pip_install_fallback_chain_allows_custom_python_command():
         'python -c "import sys; sys.exit(0 if sys.prefix != sys.base_prefix else 1)"'
         ' || pip install --user --break-system-packages -q hf_transfer 2>/dev/null; }'
     )
+
+
+def test_git_bash_path_converts_windows_drive_prefix():
+    assert _git_bash_path(r"C:\Users\me\venv\Scripts") == "/c/Users/me/venv/Scripts"
+
+
+def test_local_tooling_path_export_normalizes_windows_paths_for_bash(monkeypatch):
+    monkeypatch.setattr(os, "name", "nt")
+    line = _local_tooling_path_export(r"C:\Users\me\venv\Scripts\python.exe")
+    assert line == 'export PATH="/c/Users/me/venv/Scripts:$PATH"'
+
+
+def test_user_shell_bootstrap_aliases_python3_for_windows_bash_wrapper():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src = open(os.path.join(root, "routes", "cookbook_routes.py"), encoding="utf-8").read()
+    assert 'command -v python3 >/dev/null 2>&1 || python3() { python "$@"; }' in src
 
 
 def test_serve_preflight_failure_keeps_tmux_pane_visible():
