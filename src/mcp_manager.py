@@ -353,6 +353,11 @@ class McpManager:
             "memory",
             "rag",
             "email",
+            "github",
+            "filesystem",
+            "tech_duinn",
+            "whisper",
+            "security",
         }
 
     def get_server_status(self, server_id: str) -> Dict:
